@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>O‘z pitsangni yig‘ — Demo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            bgBase: '#120E0C',
+            surface: '#1D1613',
+            surfaceLight: '#281F1B',
+            cream: '#F4ECE1',
+            muted: '#A89B8F',
+            ember: '#E85D2A',
+            emberGlow: '#FF7B47',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #120E0C;
+      background-image:
+        radial-gradient(circle at 50% 18%, rgba(232, 93, 42, 0.14) 0%, rgba(18, 14, 12, 0) 52%),
+        radial-gradient(circle at 50% 100%, rgba(65, 35, 20, 0.25) 0%, rgba(18, 14, 12, 0) 60%);
+      color: #F4ECE1;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Wood-fired oven heat shimmer & glow */
+    @keyframes heatPulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.95; transform: scale(1.05); }
+    }
+    .oven-ambient {
+      animation: heatPulse 0.8s ease-in-out infinite;
+      background: radial-gradient(circle, rgba(255, 112, 43, 0.36) 0%, rgba(232, 93, 42, 0.16) 45%, rgba(0, 0, 0, 0) 72%);
+    }
+
+    @keyframes emberFloat {
+      0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(-130px) translateX(var(--dx, 18px)) scale(0.2); opacity: 0; }
+    }
+    .ember-dot {
+      position: absolute;
+      bottom: 8%;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: #FF9F43;
+      box-shadow: 0 0 10px 2px rgba(255, 120, 40, 0.9);
+      animation: emberFloat var(--dur, 1.4s) ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes progressFill {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
+    .oven-bar-fill {
+      animation: progressFill 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+      15%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -10px) scale(0.96); }
+    }
+    .toast-anim {
+      animation: toastIn 2.4s ease forwards;
+    }
+
+    /* Subtle dark slate board ring */
+    .slate-stage {
+      background:
+        radial-gradient(circle at 32% 28%, rgba(255,255,255,0.06) 0%, transparent 55%),
+        radial-gradient(circle at 50% 50%, #241C18 0%, #171210 72%, #110D0B 100%);
+      box-shadow:
+        0 26px 55px rgba(0, 0, 0, 0.72),
+        inset 0 1px 1px rgba(255, 255, 255, 0.08),
+        inset 0 -8px 20px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center selection:bg-ember selection:text-white">
+
+  <div class="w-full max-w-md min-h-screen flex flex-col px-4 pt-3 pb-28 relative">
+
+    <!-- 1. COMPACT EDITORIAL HEADER -->
+    <header class="flex items-start justify-between mb-2.5">
+      <div>
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="px-2 py-0.5 rounded-md bg-ember/20 border border-ember/40 text-[10px] font-bold tracking-[0.16em] text-emberGlow uppercase">DEMO</span>
+          <span class="text-[11px] text-muted font-medium">450°C tosh pech</span>
+        </div>
+        <h1 class="text-[22px] font-extrabold tracking-tight text-cream leading-tight">
+          O‘z pitsangni yig‘
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 pt-1">
+        <button id="soundBtn" type="button" aria-label="Ovoz"
+          class="w-9 h-9 rounded-full bg-surface border border-white/10 flex items-center justify-center text-cream/85 active:scale-90 transition">
+          <svg id="soundOnSvg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="soundOffSvg" class="w-4 h-4 hidden opacity-50" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+        <button id="resetBtn" type="button" aria-label="Toza xamir"
+          class="h-9 px-3 rounded-full bg-surface border border-white/10 flex items-center gap-1.5 text-[11px] font-semibold text-cream/85 active:scale-95 transition">
+          <svg class="w-3.5 h-3.5 text-emberGlow" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span>Toza xamir</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick Preset Pills -->
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 mb-2">
+      <button data-preset="margarita" class="preset-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-surface border-white/10 text-cream/80">
+        Margarita
+      </button>
+      <button data-preset="pepperoni" class="preset-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-surface border-white/10 text-cream/80">
+        Pepperoni Mix
+      </button>
+      <button data-preset="meaty" class="preset-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-surface border-white/10 text-cream/80">
+        Go‘shtli
+      </button>
+    </div>
+
+    <!-- 2. INTERACTIVE REALISTIC PIZZA STAGE -->
+    <section class="relative flex flex-col items-center justify-center my-1 select-none">
+      <!-- Oven Glow Layer -->
+      <div id="ovenGlow" class="absolute w-80 h-80 rounded-full oven-ambient hidden pointer-events-none z-10"></div>
+
+      <!-- Ember Particles Container -->
+      <div id="embersLayer" class="absolute inset-0 overflow-hidden rounded-full pointer-events-none hidden z-30"></div>
+
+      <!-- Dark Slate / Wooden Peel Stage -->
+      <div class="slate-stage relative w-[290px] h-[290px] sm:w-[316px] sm:h-[316px] rounded-full flex items-center justify-center border border-white/[0.07]">
+        <!-- Subtle wood-grain edge accent -->
+        <div class="absolute inset-2 rounded-full border border-white/[0.04] pointer-events-none"></div>
+
+        <!-- Pizza Canvas Container (scales with S / M / L) -->
+        <div id="canvasScaler" class="relative w-[92%] h-[92%] transition-transform duration-500 ease-out flex items-center justify-center" style="transform: scale(0.92);">
+          <canvas id="pizzaCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+
+      <!-- Stage Hint / Baking Progress -->
+      <div id="stageHint" class="mt-2.5 text-[11px] font-medium text-muted bg-surface/90 border border-white/[0.07] px-3.5 py-1 rounded-full">
+        Quruq xamir tayyor — sous, pishloq va masalliq qo‘shing
+      </div>
+
+      <div id="ovenProgressWrap" class="hidden w-64 mt-2.5">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-emberGlow mb-1">
+          <span>450°C pechda pishirilmoqda...</span>
+          <span id="ovenTimerText">2.5s</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="ovenProgressBar" class="h-full bg-gradient-to-r from-amber-400 via-ember to-red-600 rounded-full"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. LAYER CONTROLS (Size / Sauce / Cheese) -->
+    <section class="bg-surface/90 backdrop-blur-md border border-white/[0.08] rounded-2xl p-3 space-y-2.5 my-2.5 shadow-lg">
+      <!-- Size -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold text-muted uppercase tracking-wider">O‘lcham</span>
+        <div class="flex items-center gap-1 bg-bgBase/80 p-1 rounded-xl border border-white/[0.06]">
+          <button data-size="S" class="size-btn px-3 py-1.5 rounded-lg text-[11px] font-bold transition text-muted">S · 25 sm</button>
+          <button data-size="M" class="size-btn px-3 py-1.5 rounded-lg text-[11px] font-bold transition bg-ember text-cream shadow">M · 30 sm</button>
+          <button data-size="L" class="size-btn px-3 py-1.5 rounded-lg text-[11px] font-bold transition text-muted">L · 35 sm</button>
+        </div>
+      </div>
+
+      <!-- Sauce -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold text-muted uppercase tracking-wider shrink-0">Sous</span>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button data-sauce="none" class="sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-ember/20 border-ember/60 text-cream">
+            Yo‘q
+          </button>
+          <button data-sauce="tomato" class="sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted">
+            Qizil sous
+          </button>
+          <button data-sauce="white" class="sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted">
+            Oq qaymoqli
+          </button>
+          <button data-sauce="bbq" class="sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted">
+            Barbekyu
+          </button>
+        </div>
+      </div>
+
+      <!-- Cheese Toggle -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-semibold text-muted uppercase tracking-wider shrink-0">Pishloq</span>
+        <div class="flex items-center gap-1">
+          <button data-cheese="0" class="cheese-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-amber-400/20 border-amber-300/50 text-cream">
+            Yo‘q
+          </button>
+          <button data-cheese="1" class="cheese-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted">
+            1x <span class="text-amber-300 ml-0.5">+8k</span>
+          </button>
+          <button data-cheese="2" class="cheese-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted">
+            2x <span class="text-amber-300 ml-0.5">+16k</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ingredients Grid -->
+    <section>
+      <div class="flex items-center justify-between mb-2 px-0.5">
+        <h2 class="text-[11px] font-semibold text-muted uppercase tracking-wider">Masalliqlar</h2>
+        <span id="selectedCountLabel" class="text-[11px] font-semibold text-emberGlow">0 ta qo‘shildi</span>
+      </div>
+      <div id="ingredientsGrid" class="grid grid-cols-4 gap-2">
+        <!-- Populated by JS with miniature realistic Canvas icons -->
+      </div>
+    </section>
+
+    <!-- 6. DISCREET FOOTER -->
+    <footer class="mt-6 text-center text-[11px] text-muted/60 font-medium tracking-wide">
+      @yunus.tma
+    </footer>
+  </div>
+
+  <!-- 4. STICKY BOTTOM ACTION BAR -->
+  <div class="fixed bottom-0 inset-x-0 z-30 flex justify-center bg-gradient-to-t from-bgBase via-bgBase/95 to-transparent pt-6 pb-4 px-4">
+    <div class="w-full max-w-md flex items-center gap-3">
+      <div class="flex flex-col shrink-0">
+        <span class="text-[10px] uppercase tracking-wider text-muted font-semibold">Jami narx</span>
+        <span id="totalPriceText" class="text-lg font-extrabold text-cream leading-tight">56 000 so‘m</span>
+      </div>
+      <button id="fireBtn" type="button"
+        class="flex-1 h-13 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#D94A1E] via-ember to-[#F27A3D] text-cream font-bold text-sm shadow-[0_10px_28px_rgba(232,93,42,0.42)] active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <span id="fireBtnIcon">🔥</span>
+        <span id="fireBtnLabel">Pechga yuborish</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. KITCHEN TICKET / ORDER SUMMARY MODAL -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-3.5">
+    <div class="w-full max-w-md bg-surface border border-white/15 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-400">✓ Pechdan chiqdi</span>
+          <h3 class="text-lg font-extrabold text-cream">Oshxona cheki</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-cream/80 flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Pizza Thumbnail + Tabs -->
+      <div class="flex items-center gap-3 bg-bgBase/70 border border-white/[0.08] rounded-2xl p-2.5 mb-3">
+        <img id="bakedPreviewImg" alt="Tayyor pitsa" class="w-16 h-16 rounded-full object-cover border border-white/15 shadow-md shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div id="modalPizzaTitle" class="font-bold text-sm text-cream truncate">Mualliflik pitsasi (M · 30 sm)</div>
+          <div id="modalPizzaSub" class="text-[11px] text-muted mt-0.5 truncate">Pomidor sous · 1x Mozzarella</div>
+          <div id="modalTotalPrice" class="text-sm font-extrabold text-emberGlow mt-1">56 000 so‘m</div>
+        </div>
+      </div>
+
+      <!-- Tab Switcher: Chek / POS JSON -->
+      <div class="flex gap-1.5 bg-bgBase/80 p-1 rounded-xl border border-white/[0.06] mb-3">
+        <button id="tabReceiptBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-surfaceLight text-cream transition">Chek</button>
+        <button id="tabJsonBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-muted transition">POS / Oshxona JSON</button>
+      </div>
+
+      <!-- Receipt View -->
+      <div id="receiptView" class="bg-bgBase/60 border border-dashed border-white/15 rounded-2xl p-3 text-xs space-y-1.5 max-h-44 overflow-y-auto mb-3.5">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- JSON View -->
+      <pre id="jsonView" class="hidden bg-black/60 border border-white/10 rounded-2xl p-3 text-[11px] text-emerald-300 max-h-44 overflow-auto mb-3.5"></pre>
+
+      <!-- Modal Buttons -->
+      <div class="flex gap-2.5">
+        <button id="remakeBtn" type="button" class="flex-1 h-11 rounded-xl bg-surfaceLight border border-white/10 text-cream font-semibold text-xs active:scale-95 transition">
+          Yana yasash
+        </button>
+        <button id="confirmBtn" type="button" class="flex-[1.5] h-11 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-bgBase font-extrabold text-xs shadow-lg active:scale-95 transition">
+          Buyurtmani tasdiqlash
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-2xl bg-emerald-500 text-bgBase font-bold text-xs shadow-2xl whitespace-nowrap">
+    ✓ Buyurtma qabul qilindi (Demo rejim)
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TELEGRAM WEBAPP & HAPTIC / AUDIO FEEDBACK
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor && tg.setHeaderColor('#120E0C');
+        tg.setBackgroundColor && tg.setBackgroundColor('#120E0C');
+      } catch (e) {}
+    }
+
+    function triggerHaptic(type = 'light') {
+      try {
+        if (navigator.vibrate) {
+          if (type === 'success') navigator.vibrate([20, 40, 30]);
+          else if (type === 'heavy') navigator.vibrate(30);
+          else navigator.vibrate(12);
+        }
+        if (tg && tg.HapticFeedback) {
+          if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+          else tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (e) {}
+    }
+
+    let soundOn = true;
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playPop(freq = 360, dur = 0.065) {
+      if (!soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, ctx.currentTime + dur);
+        gain.gain.setValueAtTime(0.09, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function playSizzle(durationSec = 2.3) {
+      if (!soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const bufferSize = ctx.sampleRate * durationSec;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.25;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 3200;
+        filter.Q.value = 1.2;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function playChime() {
+      if (!soundOn) return;
+      playPop(523, 0.11);
+      setTimeout(() => playPop(659, 0.13), 100);
+      setTimeout(() => playPop(784, 0.20), 210);
+    }
+
+    // =========================================================================
+    // 2. DATA & PRICING (UZS)
+    // =========================================================================
+    const SIZES = {
+      S: { label: 'S · 25 sm', price: 44000, scale: 0.78 },
+      M: { label: 'M · 30 sm', price: 56000, scale: 0.92 },
+      L: { label: 'L · 35 sm', price: 70000, scale: 1.03 },
+    };
+
+    const SAUCES = {
+      none: { name: 'Soussiz', price: 0, base: null, mid: null, dark: null },
+      tomato: { name: 'Qizil sous', price: 4000, base: '#9e2116', mid: '#c43220', dark: '#6d1209' },
+      white: { name: 'Oq qaymoqli', price: 5000, base: '#d9ccb2', mid: '#ede2cb', dark: '#b5a587' },
+      bbq: { name: 'Barbekyu', price: 5000, base: '#4a1b10', mid: '#6e2817', dark: '#2d0e07' },
+    };
+
+    const CHEESE_PRICES = { 0: 0, 1: 8000, 2: 16000 };
+
+    const INGREDIENTS = [
+      { id: 'pepperoni', name: 'Pepperoni', price: 12000, count: 14 },
+      { id: 'beef', name: 'Mol go‘shti', price: 15000, count: 14 },
+      { id: 'mushroom', name: 'Qo‘ziqorin', price: 8000, count: 10 },
+      { id: 'olives', name: 'Zaytun', price: 7000, count: 16 },
+      { id: 'jalapeno', name: 'Halapeno', price: 6000, count: 12 },
+      { id: 'tomato', name: 'Pomidor', price: 5000, count: 10 },
+      { id: 'onion', name: 'Piyoz', price: 4000, count: 11 },
+    ];
+
+    const state = {
+      size: 'M',
+      sauce: 'none',
+      cheeseLevel: 0, // 0, 1, or 2
+      activePreset: null,
+      selected: new Set(),
+      instances: {}, // id -> array of placed items {x,y,r,s,scaleAnim,seed}
+      bakeProgress: 0, // 0 raw-ish, 1 fully wood-fired baked
+      baking: false,
+      baked: false,
+    };
+
+    // Deterministic seeded PRNG for consistent organic crust/cheese/sauce
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. HIGH-DETAIL PROCEDURAL PIZZA RENDERER (HTML5 CANVAS)
+    // =========================================================================
+    const canvas = document.getElementById('pizzaCanvas');
+    const ctx = canvas.getContext('2d');
+    const SIZE = 560; // internal crisp resolution
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    const CX = SIZE / 2;
+    const CY = SIZE / 2;
+    const RADIUS = 250;
+
+    // Pre-generate static organic base layers onto an offscreen cache for 60fps
+    const doughBlisters = (() => {
+      const rng = mulberry32(101);
+      const arr = [];
+      for (let i = 0; i < 65; i++) {
+        const ang = rng() * Math.PI * 2;
+        const r = RADIUS * (0.83 + rng() * 0.14);
+        arr.push({
+          x: CX + Math.cos(ang) * r,
+          y: CY + Math.sin(ang) * r,
+          rx: 5 + rng() * 14,
+          ry: 3 + rng() * 9,
+          rot: ang + Math.PI / 2 + (rng() - 0.5) * 0.6,
+          char: rng() > 0.45 ? rng() * 0.85 : 0,
+        });
+      }
+      return arr;
+    })();
+
+    const cheesePatches = (() => {
+      const rng = mulberry32(202);
+      const arr = [];
+      for (let i = 0; i < 150; i++) {
+        const ang = rng() * Math.PI * 2;
+        const r = Math.sqrt(rng()) * (RADIUS * 0.77);
+        arr.push({
+          x: CX + Math.cos(ang) * r,
+          y: CY + Math.sin(ang) * r,
+          rx: 10 + rng() * 20,
+          ry: 8 + rng() * 16,
+          rot: rng() * Math.PI,
+          tone: rng(),
+          brown: rng() > 0.72 ? rng() : 0,
+          level: i < 82 ? 1 : 2,
+        });
+      }
+      return arr;
+    })();
+
+    const sauceStreaks = (() => {
+      const rng = mulberry32(303);
+      const arr = [];
+      for (let i = 0; i < 42; i++) {
+        const ang = rng() * Math.PI * 2;
+        const r = Math.sqrt(rng()) * (RADIUS * 0.78);
+        arr.push({
+          x: CX + Math.cos(ang) * r,
+          y: CY + Math.sin(ang) * r,
+          size: 16 + rng() * 34,
+          alpha: 0.16 + rng() * 0.25,
+          isHighlight: rng() > 0.55,
+        });
+      }
+      return arr;
+    })();
+
+    function drawDoughAndCrust(c, bake) {
+      // Soft drop shadow on slate board
+      c.save();
+      c.beginPath();
+      c.arc(CX, CY + 8, RADIUS + 2, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(0,0,0,0.58)';
+      c.filter = 'blur(14px)';
+      c.fill();
+      c.restore();
+
+      // Main crust radial gradient (browns richer as bake goes 0 -> 1)
+      const g = c.createRadialGradient(CX - 35, CY - 40, RADIUS * 0.45, CX, CY, RADIUS);
+      if (bake < 0.01) {
+        g.addColorStop(0, '#D9A76A');
+        g.addColorStop(0.76, '#C88D4B');
+        g.addColorStop(0.89, '#A8692D');
+        g.addColorStop(1, '#6E3E16');
+      } else {
+        g.addColorStop(0, '#C99052');
+        g.addColorStop(0.76, '#B47131');
+        g.addColorStop(0.89, '#854618');
+        g.addColorStop(1, '#3E1C07');
+      }
+
+      c.beginPath();
+      c.arc(CX, CY, RADIUS, 0, Math.PI * 2);
+      c.fillStyle = g;
+      c.fill();
+
+      // Slight puffy rim inner bevel highlight
+      const rim = c.createRadialGradient(CX, CY, RADIUS * 0.74, CX, CY, RADIUS * 0.99);
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(0.45, 'rgba(255,220,170,0.18)');
+      rim.addColorStop(0.82, 'rgba(40,18,4,0.42)');
+      rim.addColorStop(1, 'rgba(20,8,2,0.72)');
+      c.beginPath();
+      c.arc(CX, CY, RADIUS, 0, Math.PI * 2);
+      c.fillStyle = rim;
+      c.fill();
+
+      // Realistic blisters & charred leopard spots on the cornicione (crust rim)
+      doughBlisters.forEach(b => {
+        c.save();
+        c.translate(b.x, b.y);
+        c.rotate(b.rot);
+        c.beginPath();
+        c.ellipse(0, 0, b.rx, b.ry, 0, 0, Math.PI * 2);
+        c.fillStyle = b.char > 0
+          ? `rgba(38, 15, 4, ${0.22 + b.char * (0.28 + bake * 0.42)})`
+          : `rgba(245, 206, 150, ${0.14 + (1 - bake) * 0.08})`;
+        c.fill();
+        c.restore();
+      });
+
+      // Flour dusting specks
+      const rng = mulberry32(77);
+      for (let i = 0; i < 110; i++) {
+        const ang = rng() * Math.PI * 2;
+        const r = RADIUS * (0.85 + rng() * 0.13);
+        c.fillStyle = `rgba(255, 244, 224, ${0.06 + rng() * 0.1})`;
+        c.beginPath();
+        c.arc(CX + Math.cos(ang) * r, CY + Math.sin(ang) * r, 0.8 + rng() * 1.8, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    function drawSauce(c) {
+      const s = SAUCES[state.sauce];
+      if (!s || !s.base) return;
+      const sr = RADIUS * 0.83;
+
+      const sg = c.createRadialGradient(CX - 25, CY - 25, sr * 0.1, CX, CY, sr);
+      sg.addColorStop(0, s.mid);
+      sg.addColorStop(0.75, s.base);
+      sg.addColorStop(1, s.dark);
+
+      c.beginPath();
+      c.arc(CX, CY, sr, 0, Math.PI * 2);
+      c.fillStyle = sg;
+      c.fill();
+
+      // Glossy hand-spread streaks & herb specks
+      sauceStreaks.forEach(st => {
+        c.beginPath();
+        c.arc(st.x, st.y, st.size, 0, Math.PI * 2);
+        c.fillStyle = st.isHighlight
+          ? `rgba(255, 190, 150, ${st.alpha * 0.25})`
+          : `rgba(30, 8, 4, ${st.alpha * 0.45})`;
+        c.fill();
+      });
+    }
+
+    function drawCheese(c, bake) {
+      const maxLevel = state.cheeseLevel;
+      if (maxLevel <= 0) return;
+      cheesePatches.forEach(p => {
+        if (p.level > maxLevel) return;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+
+        // Soft shadow under melted mound
+        c.beginPath();
+        c.ellipse(1.5, 2, p.rx, p.ry, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(70, 35, 5, 0.18)';
+        c.fill();
+
+        // Creamy mozzarella body
+        const g = c.createRadialGradient(-p.rx * 0.25, -p.ry * 0.25, 1, 0, 0, p.rx);
+        if (p.tone > 0.45) {
+          g.addColorStop(0, '#FFF6DA');
+          g.addColorStop(0.7, '#F3DFAC');
+          g.addColorStop(1, '#DFBE74');
+        } else {
+          g.addColorStop(0, '#FCEFC4');
+          g.addColorStop(0.75, '#E9CE8B');
+          g.addColorStop(1, '#CCA255');
+        }
+        c.beginPath();
+        c.ellipse(0, 0, p.rx, p.ry, 0, 0, Math.PI * 2);
+        c.fillStyle = g;
+        c.fill();
+
+        // Bubbled golden-brown blister when baked
+        if (p.brown > 0 && bake > 0.1) {
+          c.beginPath();
+          c.ellipse(2, -1, p.rx * 0.45, p.ry * 0.4, 0, 0, Math.PI * 2);
+          c.fillStyle = `rgba(145, 72, 18, ${p.brown * bake * 0.55})`;
+          c.fill();
+        }
+
+        // Specular melted oil sheen
+        if (bake > 0.2) {
+          c.beginPath();
+          c.ellipse(-p.rx * 0.25, -p.ry * 0.3, p.rx * 0.32, p.ry * 0.16, -0.3, 0, Math.PI * 2);
+          c.fillStyle = `rgba(255, 255, 240, ${0.14 + bake * 0.18})`;
+          c.fill();
+        }
+        c.restore();
+      });
+    }
+
+    // Photorealistic procedural drawers for each topping
+    function drawToppingPiece(c, id, size, bake, seed = 1) {
+      const r = size / 2;
+      const rng = mulberry32(Math.floor(seed * 9999));
+
+      // Ground contact shadow
+      c.save();
+      c.shadowColor = 'rgba(0, 0, 0, 0.52)';
+      c.shadowBlur = size * 0.18;
+      c.shadowOffsetX = 1.5;
+      c.shadowOffsetY = size * 0.08;
+
+      if (id === 'pepperoni') {
+        // Cupped pepperoni disc with crispy charred edge & fat marbling
+        const g = c.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#C83B28');
+        g.addColorStop(0.68, '#9E2417');
+        g.addColorStop(0.88, bake > 0.3 ? '#4C110A' : '#71180E');
+        g.addColorStop(1, bake > 0.3 ? '#2B0804' : '#521109');
+
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.fillStyle = g;
+        c.fill();
+
+        c.shadowColor = 'transparent';
+        // Fat marbling specks
+        for (let i = 0; i < 11; i++) {
+          const a = rng() * Math.PI * 2;
+          const d = rng() * r * 0.7;
+          c.fillStyle = `rgba(245, 198, 178, ${0.35 + rng() * 0.3})`;
+          c.beginPath();
+          c.ellipse(Math.cos(a) * d, Math.sin(a) * d, 1.5 + rng() * 2.5, 1 + rng() * 1.6, a, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Greasy highlight rim
+        c.beginPath();
+        c.arc(-r * 0.18, -r * 0.18, r * 0.62, Math.PI * 0.9, Math.PI * 1.65);
+        c.strokeStyle = `rgba(255, 225, 200, ${0.22 + bake * 0.22})`;
+        c.lineWidth = Math.max(1.5, r * 0.1);
+        c.lineCap = 'round';
+        c.stroke();
+
+      } else if (id === 'beef') {
+        // Irregular roasted seasoned beef chunk
+        c.beginPath();
+        const pts = 7;
+        for (let i = 0; i < pts; i++) {
+          const a = (i / pts) * Math.PI * 2;
+          const rad = r * (0.7 + rng() * 0.35);
+          if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        c.closePath();
+        const bg = c.createRadialGradient(-r * 0.2, -r * 0.25, 1, 0, 0, r);
+        bg.addColorStop(0, '#7E4D31');
+        bg.addColorStop(0.65, '#522C18');
+        bg.addColorStop(1, '#2D150A');
+        c.fillStyle = bg;
+        c.fill();
+        c.shadowColor = 'transparent';
+        // Roasted edge highlight
+        c.fillStyle = 'rgba(255, 205, 165, 0.2)';
+        c.beginPath();
+        c.ellipse(-r * 0.22, -r * 0.2, r * 0.28, r * 0.15, -0.5, 0, Math.PI * 2);
+        c.fill();
+
+      } else if (id === 'mushroom') {
+        // Sliced veined cremini mushroom
+        c.beginPath();
+        c.arc(0, -r * 0.12, r * 0.85, Math.PI, 0, false);
+        c.quadraticCurveTo(r * 0.85, r * 0.22, r * 0.26, r * 0.2);
+        c.lineTo(r * 0.24, r * 0.78);
+        c.quadraticCurveTo(0, r * 0.9, -r * 0.24, r * 0.78);
+        c.lineTo(-r * 0.26, r * 0.2);
+        c.quadraticCurveTo(-r * 0.85, r * 0.22, -r * 0.85, -r * 0.12);
+        c.closePath();
+        const mg = c.createLinearGradient(0, -r, 0, r);
+        mg.addColorStop(0, '#9E8B76');
+        mg.addColorStop(0.35, '#DDD0BF');
+        mg.addColorStop(1, '#B8A793');
+        c.fillStyle = mg;
+        c.fill();
+
+        c.shadowColor = 'transparent';
+        // Dark underside gills
+        c.fillStyle = '#4B3A2D';
+        c.beginPath();
+        c.ellipse(-r * 0.42, r * 0.04, r * 0.24, r * 0.14, -0.2, 0, Math.PI * 2);
+        c.ellipse(r * 0.42, r * 0.04, r * 0.24, r * 0.14, 0.2, 0, Math.PI * 2);
+        c.fill();
+        // Roasted rim
+        if (bake > 0.2) {
+          c.strokeStyle = `rgba(92, 54, 24, ${bake * 0.5})`;
+          c.lineWidth = 1.5;
+          c.stroke();
+        }
+
+      } else if (id === 'olives') {
+        // Glossy sliced black olive ring
+        c.beginPath();
+        c.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+        c.arc(0, 0, r * 0.4, 0, Math.PI * 2, true);
+        const og = c.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.1, 0, 0, r * 0.9);
+        og.addColorStop(0, '#44404A');
+        og.addColorStop(0.55, '#1B181E');
+        og.addColorStop(1, '#0C0A0E');
+        c.fillStyle = og;
+        c.fill('evenodd');
+        c.shadowColor = 'transparent';
+        // Gloss highlight
+        c.beginPath();
+        c.arc(-r * 0.1, -r * 0.1, r * 0.62, Math.PI * 1.1, Math.PI * 1.58);
+        c.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+        c.lineWidth = Math.max(1.5, r * 0.12);
+        c.lineCap = 'round';
+        c.stroke();
+
+      } else if (id === 'jalapeno') {
+        // Sliced jalapeno pepper with lighter pith & seeds
+        c.beginPath();
+        c.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+        c.fillStyle = '#246B29';
+        c.fill();
+      } else if (id === 'tomato') {
+        // Sliced ripe tomato round with gel pockets & seeds
+        c.beginPath();
+        c.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+        const tg = c.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
+        tg.addColorStop(0, '#E84A38');
+        tg.addColorStop(0.75, '#C4281B');
+        tg.addColorStop(1, '#87150C');
+        c.fillStyle = tg;
+        c.fill();
+        c.shadowColor = 'transparent';
+        for (let i = 0; i < 5; i++) {
+          const a = i * (Math.PI * 2 / 5) + 0.35;
+          c.fillStyle = 'rgba(255, 214, 153, 0.72)';
+          c.beginPath();
+          c.ellipse(Math.cos(a) * r * 0.44, Math.sin(a) * r * 0.44, r * 0.18, r * 0.11, a, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (id === 'onion') {
+        // Crisp red onion ring
+        c.beginPath();
+        c.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+        c.arc(0, 0, r * 0.62, 0, Math.PI * 2, true);
+        c.fillStyle = '#82246C';
+        c.fill('evenodd');
+        c.shadowColor = 'transparent';
+        c.beginPath();
+        c.arc(0, 0, r * 0.64, 0, Math.PI * 2);
+        c.arc(0, 0, r * 0.5, 0, Math.PI * 2, true);
+        c.fillStyle = 'rgba(248, 224, 245, 0.82)';
+        c.fill('evenodd');
+
+      } else if (id === 'basil') {
+        // Fresh aromatic basil leaf with center vein
+        c.beginPath();
+        c.moveTo(0, -r * 0.95);
+        c.bezierCurveTo(r * 0.82, -r * 0.5, r * 0.85, r * 0.55, 0, r * 0.92);
+        c.bezierCurveTo(-r * 0.85, r * 0.55, -r * 0.82, -r * 0.5, 0, -r * 0.95);
+        c.closePath();
+        const lg = c.createLinearGradient(-r * 0.5, -r, r * 0.5, r);
+        lg.addColorStop(0, bake > 0.4 ? '#2F6627' : '#4E9A38');
+        lg.addColorStop(0.55, bake > 0.4 ? '#204A1A' : '#316E24');
+        lg.addColorStop(1, '#193C13');
+        c.fillStyle = lg;
+        c.fill();
+        c.shadowColor = 'transparent';
+        // Leaf veins
+        c.strokeStyle = 'rgba(180, 235, 145, 0.42)';
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(0, -r * 0.78);
+        c.lineTo(0, r * 0.75);
+        c.moveTo(0, -r * 0.25); c.lineTo(r * 0.35, -r * 0.45);
+        c.moveTo(0, -r * 0.25); c.lineTo(-r * 0.35, -r * 0.45);
+        c.moveTo(0, r * 0.15); c.lineTo(r * 0.36, -r * 0.05);
+        c.moveTo(0, r * 0.15); c.lineTo(-r * 0.36, -r * 0.05);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function renderFrame() {
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      drawDoughAndCrust(ctx, state.bakeProgress);
+      drawSauce(ctx);
+      drawCheese(ctx, state.bakeProgress);
+
+      // Draw all placed ingredients in order
+      let needsMoreAnim = false;
+      INGREDIENTS.forEach(ing => {
+        const list = state.instances[ing.id];
+        if (!list) return;
+        list.forEach(item => {
+          if (item.scaleAnim < 1) {
+            item.scaleAnim = Math.min(1, item.scaleAnim + 0.12);
+            needsMoreAnim = true;
+          }
+          // Spring ease-out overshoot
+          const t = item.scaleAnim;
+          const s = t < 1 ? 1 + Math.sin(t * Math.PI) * 0.18 : 1;
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          ctx.rotate(item.r);
+          ctx.scale(s * item.scale, s * item.scale);
+          ctx.globalAlpha = Math.min(1, t * 2);
+          drawToppingPiece(ctx, ing.id, item.size, state.bakeProgress, item.seed);
+          ctx.restore();
+        });
+      });
+
+      // Ambient warm wood-fired rim light when baked
+      if (state.bakeProgress > 0.05) {
+        const gloss = ctx.createRadialGradient(CX - 55, CY - 55, 20, CX, CY, RADIUS);
+        gloss.addColorStop(0, `rgba(255, 215, 160, ${0.09 * state.bakeProgress})`);
+        gloss.addColorStop(0.7, 'rgba(0,0,0,0)');
+        gloss.addColorStop(1, `rgba(25, 8, 2, ${0.22 * state.bakeProgress})`);
+        ctx.beginPath();
+        ctx.arc(CX, CY, RADIUS, 0, Math.PI * 2);
+        ctx.fillStyle = gloss;
+        ctx.fill();
+      }
+
+      if (needsMoreAnim) {
+        requestAnimationFrame(renderFrame);
+      }
+    }
+
+    // Generate scattered organic placements using golden-angle spiral
+    function createInstancesFor(ing) {
+      const arr = [];
+      const n = ing.count;
+      const baseSize = ing.id === 'pepperoni' ? 52
+        : ing.id === 'tomato' ? 46
+        : ing.id === 'mushroom' ? 44
+        : ing.id === 'beef' ? 38
+        : ing.id === 'onion' ? 46
+        : ing.id === 'jalapeno' ? 34
+        : 28; // olives
+
+      for (let i = 0; i < n; i++) {
+        const angle = (i * 137.508 + Math.random() * 24) * (Math.PI / 180);
+        const rad = (i === 0 ? 18 : Math.sqrt((i + 0.35) / n) * (RADIUS * 0.69)) + (Math.random() * 14 - 7);
+        arr.push({
+          x: CX + Math.cos(angle) * rad,
+          y: CY + Math.sin(angle) * rad,
+          r: Math.random() * Math.PI * 2,
+          scale: 0.88 + Math.random() * 0.24,
+          size: baseSize,
+          scaleAnim: 0.08,
+          seed: Math.random()
+        });
+      }
+      return arr;
+    }
+
+    // Render miniature realistic canvas icons for ingredient cards
+    function buildIngredientsGrid() {
+      const grid = document.getElementById('ingredientsGrid');
+      grid.innerHTML = INGREDIENTS.map(ing => `
+        <button type="button" data-id="${ing.id}"
+          class="ing-card relative flex flex-col items-center justify-center p-2 rounded-2xl border transition active:scale-95 bg-surface border-white/[0.08]">
+          <span class="check-badge hidden absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-ember text-cream text-[10px] font-bold flex items-center justify-center shadow">✓</span>
+          <canvas width="56" height="56" data-icon="${ing.id}" class="w-10 h-10 mb-1"></canvas>
+          <span class="text-[10.5px] font-semibold text-cream/90 leading-tight text-center">${ing.name}</span>
+          <span class="text-[10px] text-amber-300/85 font-medium mt-0.5">+${ing.price / 1000}k</span>
+        </button>
+      `).join('');
+
+      // Draw each realistic icon on its mini canvas
+      grid.querySelectorAll('canvas[data-icon]').forEach(cv => {
+        const c = cv.getContext('2d');
+        c.save();
+        c.translate(28, 28);
+        c.rotate(-0.2);
+        drawToppingPiece(c, cv.dataset.icon, 40, 0.35, 0.42);
+        c.restore();
+      });
+
+      grid.querySelectorAll('.ing-card').forEach(card => {
+        card.addEventListener('click', () => {
+          if (state.baking) return;
+          resetBakeState();
+          const id = card.dataset.id;
+          const ing = INGREDIENTS.find(x => x.id === id);
+          if (state.selected.has(id)) {
+            state.selected.delete(id);
+            delete state.instances[id];
+            playPop(270, 0.05);
+            triggerHaptic('light');
+          } else {
+            state.selected.add(id);
+            state.instances[id] = createInstancesFor(ing);
+            playPop(440, 0.07);
+            triggerHaptic('medium');
+          }
+          state.activePreset = null;
+          updateUI();
+          renderFrame();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. UI UPDATES & CONTROLS
+    // =========================================================================
+    function formatUZS(n) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' so‘m';
+    }
+
+    function calculateTotal() {
+      let sum = SIZES[state.size].price + SAUCES[state.sauce].price + (CHEESE_PRICES[state.cheeseLevel] || 0);
+      state.selected.forEach(id => {
+        const ing = INGREDIENTS.find(x => x.id === id);
+        if (ing) sum += ing.price;
+      });
+      return sum;
+    }
+
+    function resetBakeState() {
+      state.baked = false;
+      state.bakeProgress = 0;
+      document.getElementById('fireBtnIcon').textContent = '🔥';
+      document.getElementById('fireBtnLabel').textContent = 'Pechga yuborish';
+      const hasAny = state.sauce !== 'none' || state.cheeseLevel > 0 || state.selected.size > 0;
+      document.getElementById('stageHint').textContent = hasAny
+        ? 'Zo‘r chiqmoqda! Pechga yuborishga tayyor'
+        : 'Quruq xamir tayyor — sous, pishloq va masalliq qo‘shing';
+    }
+
+    function resetBakeState() {
+      state.baked = false;
+      state.bakeProgress = 0;
+      document.getElementById('fireBtnIcon').textContent = '🔥';
+      document.getElementById('fireBtnLabel').textContent = 'Pechga yuborish';
+      document.getElementById('stageHint').textContent = state.selected.size === 0
+        ? 'Masalliqni tanlang — pitsaga tabiiy tushadi'
+        : 'Zo‘r chiqmoqda! Pechga yuborishga tayyor';
+    }
+
+    function updateUI() {
+      document.getElementById('totalPriceText').textContent = formatUZS(calculateTotal());
+      document.getElementById('selectedCountLabel').textContent = `${state.selected.size} ta qo‘shildi`;
+      document.getElementById('canvasScaler').style.transform = `scale(${SIZES[state.size].scale})`;
+
+      // Sizes
+      document.querySelectorAll('.size-btn').forEach(btn => {
+        const active = btn.dataset.size === state.size;
+        btn.className = active
+          ? 'size-btn px-3 py-1.5 rounded-lg text-[11px] font-bold transition bg-ember text-cream shadow'
+          : 'size-btn px-3 py-1.5 rounded-lg text-[11px] font-bold transition text-muted';
+      });
+
+      // Sauces
+      document.querySelectorAll('.sauce-btn').forEach(btn => {
+        const active = btn.dataset.sauce === state.sauce;
+        btn.className = active
+          ? 'sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-ember/20 border-ember/60 text-cream'
+          : 'sauce-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted';
+      });
+
+      // Cheese
+      document.querySelectorAll('.cheese-btn').forEach(btn => {
+        const active = Number(btn.dataset.cheese) === state.cheeseLevel;
+        btn.className = active
+          ? 'cheese-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-amber-400/20 border-amber-300/50 text-cream'
+          : 'cheese-btn px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition bg-bgBase/60 border-white/10 text-muted';
+      });
+
+      // Presets
+      document.querySelectorAll('.preset-pill').forEach(btn => {
+        const active = btn.dataset.preset === state.activePreset;
+        btn.className = active
+          ? 'preset-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-ember/20 border-ember/60 text-cream'
+          : 'preset-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition bg-surface border-white/10 text-cream/80';
+      });
+
+      // Ingredient cards
+      document.querySelectorAll('.ing-card').forEach(card => {
+        const active = state.selected.has(card.dataset.id);
+        card.className = active
+          ? 'ing-card relative flex flex-col items-center justify-center p-2 rounded-2xl border transition active:scale-95 bg-ember/15 border-ember/70 shadow-[0_0_18px_rgba(232,93,42,0.22)]'
+          : 'ing-card relative flex flex-col items-center justify-center p-2 rounded-2xl border transition active:scale-95 bg-surface border-white/[0.08]';
+        const badge = card.querySelector('.check-badge');
+        if (badge) badge.classList.toggle('hidden', !active);
+      });
+    }
+
+    function applyPreset(name) {
+      if (state.baking) return;
+      resetBakeState();
+      state.activePreset = name;
+      state.selected.clear();
+      state.instances = {};
+
+      if (name === 'margarita') {
+        state.sauce = 'tomato';
+        state.cheeseLevel = 2;
+        ['tomato'].forEach(id => {
+          state.selected.add(id);
+          state.instances[id] = createInstancesFor(INGREDIENTS.find(x => x.id === id));
+        });
+      } else if (name === 'pepperoni') {
+        state.sauce = 'tomato';
+        state.cheeseLevel = 1;
+        ['pepperoni', 'olives', 'jalapeno'].forEach(id => {
+          state.selected.add(id);
+          state.instances[id] = createInstancesFor(INGREDIENTS.find(x => x.id === id));
+        });
+      } else if (name === 'meaty') {
+        state.sauce = 'bbq';
+        state.cheeseLevel = 2;
+        ['pepperoni', 'beef', 'onion', 'mushroom'].forEach(id => {
+          state.selected.add(id);
+          state.instances[id] = createInstancesFor(INGREDIENTS.find(x => x.id === id));
+        });
+      }
+      playPop(480, 0.07);
+      triggerHaptic('medium');
+      updateUI();
+      renderFrame();
+    }
+
+    // =========================================================================
+    // 5. 450°C WOOD-FIRED OVEN ANIMATION & RECEIPT MODAL
+    // =========================================================================
+    function spawnEmbers() {
+      const layer = document.getElementById('embersLayer');
+      layer.innerHTML = '';
+      for (let i = 0; i < 18; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'ember-dot';
+        dot.style.left = (15 + Math.random() * 70) + '%';
+        dot.style.setProperty('--dx', (Math.random() * 50 - 25) + 'px');
+        dot.style.setProperty('--dur', (0.9 + Math.random() * 1.1) + 's');
+        dot.style.animationDelay = (Math.random() * 0.9) + 's';
+        layer.appendChild(dot);
+      }
+      layer.classList.remove('hidden');
+    }
+
+    function openOrderModal() {
+      const total = calculateTotal();
+      const chosen = Array.from(state.selected).map(id => INGREDIENTS.find(x => x.id === id));
+
+      document.getElementById('bakedPreviewImg').src = canvas.toDataURL('image/png');
+      document.getElementById('modalPizzaTitle').textContent = `Mualliflik pitsasi (${SIZES[state.size].label})`;
+      document.getElementById('modalPizzaSub').textContent = `${SAUCES[state.sauce].name} · ${state.cheeseLevel}x Mozzarella`;
+      document.getElementById('modalTotalPrice').textContent = formatUZS(total);
+      const cheeseCost = CHEESE_PRICES[state.cheeseLevel] || 0;
+      const receiptHTML = `
+        <div class="flex justify-between"><span class="text-muted">O‘lcham (${SIZES[state.size].label})</span><span class="font-semibold">${formatUZS(SIZES[state.size].price)}</span></div>
+        <div class="flex justify-between"><span class="text-muted">Sous: ${SAUCES[state.sauce].name}</span><span class="font-semibold">${SAUCES[state.sauce].price ? '+' + formatUZS(SAUCES[state.sauce].price) : 'Bepul'}</span></div>
+        <div class="flex justify-between"><span class="text-muted">Pishloq: ${state.cheeseLevel === 0 ? 'Yo‘q' : state.cheeseLevel + 'x Mozzarella'}</span><span class="font-semibold">${cheeseCost ? '+' + formatUZS(cheeseCost) : 'Bepul'}</span></div>
+        ${chosen.length
+          ? `<div class="pt-1.5 border-t border-white/10 space-y-1">
+              ${chosen.map(t => `<div class="flex justify-between"><span class="text-cream/90">+ ${t.name}</span><span class="text-amber-300 font-medium">+${formatUZS(t.price)}</span></div>`).join('')}
+            </div>`
+          : `<div class="pt-1.5 border-t border-white/10 text-muted italic">Qo‘shimcha masalliq tanlanmadi</div>`
+        }
+        <div class="pt-2 border-t border-white/15 flex justify-between text-sm font-extrabold">
+          <span>Jami:</span>
+          <span class="text-emberGlow">${formatUZS(total)}</span>
+        </div>
+      `;
+      document.getElementById('receiptView').innerHTML = receiptHTML;
+
+      const payload = {
+        order_id: 'PZ-' + Math.floor(1000 + Math.random() * 9000),
+        size: state.size,
+        sauce: state.sauce,
+        mozzarella_multiplier: state.cheeseLevel,
+        ingredients: chosen.map(t => ({ id: t.id, name: t.name, price_uzs: t.price })),
+        baked_at_celsius: 450,
+        total_uzs: total
+      };
+      document.getElementById('jsonView').textContent = JSON.stringify(payload, null, 2);
+
+      // Reset to Receipt tab
+      document.getElementById('tabReceiptBtn').click();
+
+      const modal = document.getElementById('orderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('fireBtn').addEventListener('click', () => {
+      if (state.baking) return;
+      if (state.baked) {
+        openOrderModal();
+        return;
+      }
+
+      state.baking = true;
+      triggerHaptic('heavy');
+      playSizzle(2.4);
+
+      const ovenGlow = document.getElementById('ovenGlow');
+      const wrap = document.getElementById('ovenProgressWrap');
+      const bar = document.getElementById('ovenProgressBar');
+      const hint = document.getElementById('stageHint');
+      const btn = document.getElementById('fireBtn');
+
+      ovenGlow.classList.remove('hidden');
+      spawnEmbers();
+      hint.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      bar.classList.remove('oven-bar-fill');
+      void bar.offsetWidth;
+      bar.classList.add('oven-bar-fill');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-85');
+      document.getElementById('fireBtnIcon').textContent = '⏳';
+      document.getElementById('fireBtnLabel').textContent = 'Pishirilmoqda...';
+
+      const start = performance.now();
+      const duration = 2500;
+      function animateBake(now) {
+        const p = Math.min(1, (now - start) / duration);
+        state.bakeProgress = p;
+        renderFrame();
+        document.getElementById('ovenTimerText').textContent = ((duration - (now - start)) / 1000).toFixed(1) + 's';
+        if (p < 1) {
+          requestAnimationFrame(animateBake);
+        } else {
+          state.baking = false;
+          state.baked = true;
+          ovenGlow.classList.add('hidden');
+          document.getElementById('embersLayer').classList.add('hidden');
+          wrap.classList.add('hidden');
+          hint.classList.remove('hidden');
+          hint.textContent = '✨ Issiqina tayyor! Chekni ko‘rish uchun bosing';
+          btn.disabled = false;
+          btn.classList.remove('opacity-85');
+          document.getElementById('fireBtnIcon').textContent = '🧾';
+          document.getElementById('fireBtnLabel').textContent = 'Chekni ko‘rish';
+          playChime();
+          triggerHaptic('success');
+          setTimeout(openOrderModal, 400);
+        }
+      }
+      requestAnimationFrame(animateBake);
+    });
+
+    // =========================================================================
+    // 6. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.baking) return;
+        state.size = btn.dataset.size;
+        playPop(340, 0.05);
+        triggerHaptic('light');
+        updateUI();
+      });
+    });
+
+    document.querySelectorAll('.sauce-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.baking) return;
+        resetBakeState();
+        state.sauce = btn.dataset.sauce;
+        playPop(400, 0.05);
+        triggerHaptic('light');
+        updateUI();
+        renderFrame();
+      });
+    });
+
+    document.querySelectorAll('.cheese-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.baking) return;
+        resetBakeState();
+        state.cheeseLevel = Number(btn.dataset.cheese);
+        playPop(470, 0.06);
+        triggerHaptic('light');
+        updateUI();
+        renderFrame();
+      });
+    });
+
+    document.querySelectorAll('.preset-pill').forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (state.baking) return;
+      state.selected.clear();
+      state.instances = {};
+      state.sauce = 'none';
+      state.cheeseLevel = 0;
+      state.size = 'M';
+      state.activePreset = null;
+      resetBakeState();
+      playPop(240, 0.06);
+      triggerHaptic('light');
+      updateUI();
+      renderFrame();
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      soundOn = !soundOn;
+      document.getElementById('soundOnSvg').classList.toggle('hidden', !soundOn);
+      document.getElementById('soundOffSvg').classList.toggle('hidden', soundOn);
+      if (soundOn) playPop(520, 0.05);
+    });
+
+    // Modal tabs & actions
+    const orderModal = document.getElementById('orderModal');
+    const tabReceiptBtn = document.getElementById('tabReceiptBtn');
+    const tabJsonBtn = document.getElementById('tabJsonBtn');
+    const receiptView = document.getElementById('receiptView');
+    const jsonView = document.getElementById('jsonView');
+
+    tabReceiptBtn.addEventListener('click', () => {
+      receiptView.classList.remove('hidden');
+      jsonView.classList.add('hidden');
+      tabReceiptBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-surfaceLight text-cream transition';
+      tabJsonBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-muted transition';
+    });
+
+    tabJsonBtn.addEventListener('click', () => {
+      jsonView.classList.remove('hidden');
+      receiptView.classList.add('hidden');
+      tabJsonBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-surfaceLight text-cream transition';
+      tabReceiptBtn.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-muted transition';
+    });
+
+    function closeModal() {
+      orderModal.classList.add('hidden');
+      orderModal.classList.remove('flex');
+    }
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('remakeBtn').addEventListener('click', () => {
+      closeModal();
+      document.getElementById('resetBtn').click();
+    });
+    document.getElementById('confirmBtn').addEventListener('click', () => {
+      closeModal();
+      playChime();
+      triggerHaptic('success');
+      const toast = document.getElementById('toastEl');
+      toast.classList.remove('hidden', 'toast-anim');
+      void toast.offsetWidth;
+      toast.classList.add('toast-anim');
+      setTimeout(() => toast.classList.add('hidden'), 2450);
+    });
+
+    // Init
+    buildIngredientsGrid();
+    updateUI();
+    renderFrame(); // Start strictly with dry raw dough only
+  </script>
+</body>
+</html>
